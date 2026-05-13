@@ -1,44 +1,67 @@
 # FakeGPS
 
-A Windows driver and command-line utility to spoof your system-wide Geolocation.
+**Note: This driver has been updated to fix the "NaN" location timeout issue and improve compatibility with Windows 10/11.**
 
-## 🛠 Prerequisites
+FakeGPS is a Windows driver that allows the user to provide geolocation information without a physical GPS device.
 
-1. **Enable Test Mode:** Open Command Prompt (Admin) and run:
-`bcdedit /set testsigning on`
-*Restart your PC. You will see a "Test Mode" watermark in the bottom-right corner.*
-2. **Enable Geolocation Service:**
-* Press `Win + R`, type `services.msc`, and press Enter.
-* Find **Geolocation Service**, set **Startup type** to **Automatic**, and click **Start**.
+**Note: In order to use FakeGPS, please download [the latest released binary](https://github.com/SheedaBhaii/FakeGPS/releases), which includes the fixed build.**
 
+## Why?
 
-3. **Privacy Settings:** In Windows Settings, ensure **Location Services** and **Let desktop apps access your location** are both **ON**.
+Windows includes features like weather, time-zone syncing, and location-based reminders. When there is no GPS device, Windows tries to guess your location via Wi-Fi or IP address, which is often inaccurate or fails entirely on virtual machines and desktops.
 
-## 🚀 Installation
+This driver provides a manual override, allowing you to set a precise location that the entire Windows operating system will treat as real.
 
-1. **Download and Extract:** Download the latest release `.zip` and extract it to a folder (e.g., `C:\FakeGPS`).
-2. **Install the Driver:**
-* Open **Device Manager**.
-* Click any item, then go to the top menu: **Action > Add legacy hardware**.
-* Select **Install the hardware that I manually select from a list (Advanced)**.
-* Click **Next** on "Show All Devices," then click **Have Disk...**.
-* Browse to your extracted folder and select **`FakeGPS.inf`**.
-* If Windows warns you about an unsigned driver, select **Install this driver software anyway**.
+## Requirements
 
+1. **Windows 10/11 x64**
+2. **Test Mode Enabled:** Open CMD as Admin and run `bcdedit /set testsigning on`, then restart. *(Note: This may require disabling Secure Boot in BIOS).*
+3. **Geolocation Service Active:** The Windows "Geolocation Service" (`lfsvc`) must be set to **Automatic** and **Running** in `services.msc`.
+4. **Privacy Settings:** "Location Services" and "Let desktop apps access your location" must be toggled **ON** in Windows Settings.
 
+## Usage
 
-## 💻 Usage
+### Driver Installation
 
-You must run these commands in a **Command Prompt (Admin)**.
+* Ensure your system is in **Test Mode** (look for the watermark on your desktop).
+* [Download the latest fixed binary](https://github.com/SheedaBhaii/FakeGPS/releases/download/v1.1-fix/FakeGPS_Release.zip) and extract the zip to a folder.
+* Open **Device Manager**, select any item, then go to **Action > Add legacy hardware**.
+* Choose **Install manually** > **Show All Devices** > **Have Disk**.
+* Browse to the extracted folder and select **`FakeGPS.inf`**.
+* Confirm you want to install the unsigned driver.
 
-* **Set your location:** `FakeGPS -s 40.7580,-73.9855` (Example: New York)
-* **Verify the location:** `FakeGPS -g`
-* **Force Update:** If apps still show your old location, open **Device Manager**, right-click the **FakeGPS** device, select **Disable**, then **Enable** it again to clear the Windows cache.
+### Command Line Options
 
-## 🔧 Troubleshooting
+The command line tool must be run from an **Administrator Command Prompt**.
 
-* **Registry Access Error:** You must run the Command Prompt as an **Administrator**.
-* **NaN Result:** This usually means the **Geolocation Service** is stopped or your Windows Privacy settings are blocking location access.
-* **Driver won't load:** Ensure Secure Boot is disabled in your BIOS (required for Test Mode drivers).
+```bash
+# Get current status
+FakeGPS -g
 
----
+# Set latitude and longitude
+FakeGPS -s <lat,long>
+
+```
+
+**Example:**
+
+```powershell
+PS> FakeGPS -s 40.7580,-73.9855
+The following location has been set in the driver's registry settings:
+Lat:    40.7580
+Long:   -73.9855
+
+PS> FakeGPS -g
+The following location has been got from the Windows location API:
+Lat:    40.7580
+Long:   -73.9855
+
+```
+
+## Fixed in this version
+
+* **NaN Bug Fix:** The previous version often returned `NaN` because it didn't wait long enough for the Windows API to initialize. The code now implements a `ManualResetEvent` that waits up to 10 seconds for a valid sensor lock.
+* **Registry Access:** Added documentation and error handling for Registry Access, ensuring users know to run as Administrator to save coordinates.
+* **Service Dependency:** Included instructions for the **Geolocation Service**, which is a mandatory requirement for the driver to communicate with the OS.
+
+**Note:** If your location does not update immediately in apps like Google Maps or Weather, go to **Device Manager**, right-click the **FakeGPS** device, select **Disable**, and then **Enable**. This clears the Windows Geolocation cache.

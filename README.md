@@ -1,64 +1,44 @@
 # FakeGPS
 
-**Note: this driver is NOT maintained by the author at this time**
+A Windows driver and command-line utility to spoof your system-wide Geolocation.
 
-FakeGPS is a Windows driver which allows the user to provide geolocation information without a physical GPS device.
+## 🛠 Prerequisites
 
-**Note: in order to use FakeGPS please download [the released binary](https://github.com/juliankay/FakeGPS/releases), not the source code.**
+1. **Enable Test Mode:** Open Command Prompt (Admin) and run:
+`bcdedit /set testsigning on`
+*Restart your PC. You will see a "Test Mode" watermark in the bottom-right corner.*
+2. **Enable Geolocation Service:**
+* Press `Win + R`, type `services.msc`, and press Enter.
+* Find **Geolocation Service**, set **Startup type** to **Automatic**, and click **Start**.
 
-## Why?
-Windows 10 includes Cortana, a digital assistant which can help you with location based reminders.
-When there is no GPS device the location services in Windows will try to guess where you are geographically using other means like Wi-Fi or IP address.
-These methods don't always work, rendering the location-based features of Cortana as useless.
 
-This is especially noticeable on virtual machines which provide geolocation of the cloud infrastructure, not where the user is.
+3. **Privacy Settings:** In Windows Settings, ensure **Location Services** and **Let desktop apps access your location** are both **ON**.
 
-For more information on why you might want this see [Using Cortana with a Fake GPS Driver on Windows 10](http://juliankay.com/development/using-cortana-with-a-fake-gps-driver-on-windows-10/).
+## 🚀 Installation
 
-## Requirements
+1. **Download and Extract:** Download the latest release `.zip` and extract it to a folder (e.g., `C:\FakeGPS`).
+2. **Install the Driver:**
+* Open **Device Manager**.
+* Click any item, then go to the top menu: **Action > Add legacy hardware**.
+* Select **Install the hardware that I manually select from a list (Advanced)**.
+* Click **Next** on "Show All Devices," then click **Have Disk...**.
+* Browse to your extracted folder and select **`FakeGPS.inf`**.
+* If Windows warns you about an unsigned driver, select **Install this driver software anyway**.
 
-1. Windows 10 x64
-2. Test Mode Enabled (`bcdedit /set testsigning on`)
 
-Note that Test Mode may be incompatible with BitLocker and Secure Boot.
 
-## Usage
+## 💻 Usage
 
-### Driver Installation
+You must run these commands in a **Command Prompt (Admin)**.
 
-* Ensure your system meets the requirements (**Test Mode must be enabled**)
-* [Download the latest version of the released binary](https://github.com/juliankay/FakeGPS/releases) as a zip and extract to a folder
-* Install the driver using "Add Legacy Hardware" in Device Manager
-* Confirm you want to install the unsigned driver
-    * The driver may say it failed to start on first use, see issue #3
+* **Set your location:** `FakeGPS -s 40.7580,-73.9855` (Example: New York)
+* **Verify the location:** `FakeGPS -g`
+* **Force Update:** If apps still show your old location, open **Device Manager**, right-click the **FakeGPS** device, select **Disable**, then **Enable** it again to clear the Windows cache.
 
-Note the settings are currently stored in `HKLM\System\CurrentControlSet\Enum\ROOT\UNKNOWN\0000\Device Parameters\FakeGPS` but this will change, see issue #2
+## 🔧 Troubleshooting
 
-### Command Line Options
+* **Registry Access Error:** You must run the Command Prompt as an **Administrator**.
+* **NaN Result:** This usually means the **Geolocation Service** is stopped or your Windows Privacy settings are blocking location access.
+* **Driver won't load:** Ensure Secure Boot is disabled in your BIOS (required for Test Mode drivers).
 
-Usage: FakeGPS -command
-
-```
-FakeGPS -g              get current status
-FakeGPS -s <lat,long>   set latitude and longitude
-```
-
-Example:
-
-```
-PS> FakeGPS -s 51.51786,-0.102216
-The following location has been set in the driver's registry settings:
-Lat:    51.51786
-Long:   -0.102216
-
-PS> FakeGPS -g
-The following location has been got from the Windows location API:
-Lat:    51.51786
-Long:   -0.102216
-```
-
-Note: Once you have set the latitude and longitude you may need to restart the device driver for it take effect. This is due to the Geolocation driver caching the last result and may be fixed in future versions.
-
-## Questions?
-
-Please note that I no longer use this tool, and at the time of this update I have not touched the code in about three years, so while you're free to create issues - I'm not going to be fixing them. ✌️
+---
